@@ -1,9 +1,8 @@
--- QQwel Hub | MM2 Trade Freeze (с открытием/закрытием)
+-- QQwel Hub | MM2 Trade Freeze
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local plr = Players.LocalPlayer
 
--- Поиск RemoteEvent
 local function findTrade()
     for _, c in pairs(RS:GetChildren()) do
         if c:IsA("RemoteEvent") and c.Name:lower():find("trade") then
@@ -19,7 +18,6 @@ if not remote then
     return
 end
 
--- Перехват
 local orig = remote.FireServer
 local frozen = false
 
@@ -31,12 +29,10 @@ remote.FireServer = function(s, ...)
     return orig(s, unpack(a))
 end
 
--- GUI
 local gui = Instance.new("ScreenGui")
 gui.Name = "QQwelGUI"
 gui.Parent = plr.PlayerGui
 
--- Главное окно
 local frame = Instance.new("Frame")
 frame.Size = UDim2.new(0, 280, 0, 140)
 frame.Position = UDim2.new(0.5, -140, 0.5, -70)
@@ -47,7 +43,6 @@ frame.BorderColor3 = Color3.fromRGB(100, 100, 255)
 frame.Visible = true
 frame.Parent = gui
 
--- Заголовок
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, 0, 0.3, 0)
 title.Text = "❄️ QQwel | MM2 Freeze"
@@ -56,7 +51,6 @@ title.TextScaled = true
 title.BackgroundTransparency = 1
 title.Parent = frame
 
--- Кнопка вкл/выкл заморозки
 local btn = Instance.new("TextButton")
 btn.Size = UDim2.new(0, 150, 0, 40)
 btn.Position = UDim2.new(0.5, -75, 0.45, 0)
@@ -74,7 +68,6 @@ btn.MouseButton1Click:Connect(function()
     btn.BackgroundColor3 = frozen and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
 end)
 
--- Кнопка закрытия (крестик)
 local closeBtn = Instance.new("TextButton")
 closeBtn.Size = UDim2.new(0, 35, 0, 35)
 closeBtn.Position = UDim2.new(1, -42, 0, 4)
@@ -90,7 +83,6 @@ closeBtn.MouseButton1Click:Connect(function()
     frame.Visible = false
 end)
 
--- Кнопка открытия (появляется, когда окно закрыто)
 local openBtn = Instance.new("TextButton")
 openBtn.Size = UDim2.new(0, 160, 0, 45)
 openBtn.Position = UDim2.new(0.5, -80, 0.8, 0)
@@ -108,13 +100,10 @@ openBtn.MouseButton1Click:Connect(function()
     openBtn.Visible = false
 end)
 
--- Если окно закрыли, показываем кнопку открытия
 frame:GetPropertyChangedSignal("Visible"):Connect(function()
     openBtn.Visible = not frame.Visible
 end)
 
--- Маскировка
 script.Name = "SystemHandler"
 
-print("✅ QQwel Trade Freeze загружен!")
-print("📌 Нажми ✕ чтобы закрыть, 🔓 Открыть чтобы показать снова")
+print("✅ QQwel Trade Freeze loaded!")
