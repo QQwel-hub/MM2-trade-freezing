@@ -1,34 +1,64 @@
--- QQwel Hub | MM2 Trade Freeze
+-- QQwel Hub | MM2 Freeze (адаптивный)
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local plr = Players.LocalPlayer
 
-local function findTrade()
-    for _, c in pairs(RS:GetChildren()) do
-        if c:IsA("RemoteEvent") and c.Name:lower():find("trade") then
-            return c
+-- Ищем нужные RemoteEvent
+local function findTradeRemotes()
+    local events = {}
+    local possibleNames = {"ItemGift", "PlayerAdded", "UpdateData", "UpdateData2", "UpdateData3"}
+    
+    for _, name in pairs(possibleNames) do
+        local ev = RS:FindFirstChild(name)
+        if ev and ev:IsA("RemoteEvent") then
+            table.insert(events, ev)
         end
     end
-    return nil
+    
+    -- Проверяем папку Remotes
+    local remotesFolder = RS:FindFirstChild("Remotes")
+    if remotesFolder then
+        for _, c in pairs(remotesFolder:GetChildren()) do
+            if c:IsA("RemoteEvent") then
+                table.insert(events, c)
+            end
+        end
+    end
+    
+    return events
 end
 
-local remote = findTrade()
-if not remote then
-    warn("Remote not found")
+local remotes = findTradeRemotes()
+if #remotes == 0 then
+    warn("Ни один RemoteEvent не найден")
     return
 end
 
-local orig = remote.FireServer
-local frozen = false
+print("[QQwel] Найдено RemoteEvent:", #remotes)
 
-remote.FireServer = function(s, ...)
-    local a = {...}
-    if frozen and tostring(a[1]):lower():find("add") then
-        return
+-- Перехватываем все найденные события
+local frozen = false
+local originalFunctions = {}
+
+for _, remote in pairs(remotes) do
+    if remote.FireServer then
+        originalFunctions[remote] = remote.FireServer
+        remote.FireServer = function(s, ...)
+            local args = {...}
+            if frozen then
+                -- Проверяем, не является ли это отправкой предмета
+                local firstArg = tostring(args[1] or ""):lower()
+                if firstArg:find("gift") or firstArg:find("add") or firstArg:find("send") or firstArg:find("offer") then
+                    print("[QQwel] Заморожено: " .. remote.Name)
+                    return
+                end
+            end
+            return originalFunctions[remote](s, unpack(args))
+        end
     end
-    return orig(s, unpack(a))
 end
 
+-- Создаём GUI
 local gui = Instance.new("ScreenGui")
 gui.Name = "QQwelGUI"
 gui.Parent = plr.PlayerGui
@@ -105,5 +135,4 @@ frame:GetPropertyChangedSignal("Visible"):Connect(function()
 end)
 
 script.Name = "SystemHandler"
-
-print("✅ QQwel Trade Freeze loaded!")
+print("✅ QQwel Trade Freeze loaded! Найдено событий:", #remotes)
