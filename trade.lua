@@ -1,26 +1,27 @@
--- QQwel Hub | MM2 Freeze (адаптивный)
+-- QQwel Hub | MM2 Freeze (исправленный)
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local plr = Players.LocalPlayer
 
--- Ищем нужные RemoteEvent
-local function findTradeRemotes()
+print("[QQwel] Скрипт запущен")
+
+-- Функция поиска только тех RemoteEvent, у которых есть FireServer
+local function findValidRemotes()
     local events = {}
     local possibleNames = {"ItemGift", "PlayerAdded", "UpdateData", "UpdateData2", "UpdateData3"}
     
     for _, name in pairs(possibleNames) do
         local ev = RS:FindFirstChild(name)
-        if ev and ev:IsA("RemoteEvent") then
-            table.insert(events, ev)
-        end
-    end
-    
-    -- Проверяем папку Remotes
-    local remotesFolder = RS:FindFirstChild("Remotes")
-    if remotesFolder then
-        for _, c in pairs(remotesFolder:GetChildren()) do
-            if c:IsA("RemoteEvent") then
-                table.insert(events, c)
+        if ev then
+            -- БЕЗОПАСНАЯ проверка через pcall
+            local success, hasMethod = pcall(function()
+                return ev.FireServer ~= nil
+            end)
+            if success and hasMethod then
+                table.insert(events, ev)
+                print("[QQwel] Найден рабочий RemoteEvent:", name)
+            else
+                print("[QQwel] Пропускаем (нет FireServer):", name)
             end
         end
     end
@@ -28,25 +29,27 @@ local function findTradeRemotes()
     return events
 end
 
-local remotes = findTradeRemotes()
+local remotes = findValidRemotes()
+print("[QQwel] Всего рабочих RemoteEvent:", #remotes)
+
 if #remotes == 0 then
-    warn("Ни один RemoteEvent не найден")
+    warn("[QQwel] Нет подходящих RemoteEvent")
     return
 end
 
-print("[QQwel] Найдено RemoteEvent:", #remotes)
-
--- Перехватываем все найденные события
+-- Перехват
 local frozen = false
 local originalFunctions = {}
 
 for _, remote in pairs(remotes) do
-    if remote.FireServer then
-        originalFunctions[remote] = remote.FireServer
+    local success, orig = pcall(function()
+        return remote.FireServer
+    end)
+    if success and orig then
+        originalFunctions[remote] = orig
         remote.FireServer = function(s, ...)
             local args = {...}
             if frozen then
-                -- Проверяем, не является ли это отправкой предмета
                 local firstArg = tostring(args[1] or ""):lower()
                 if firstArg:find("gift") or firstArg:find("add") or firstArg:find("send") or firstArg:find("offer") then
                     print("[QQwel] Заморожено: " .. remote.Name)
@@ -55,13 +58,15 @@ for _, remote in pairs(remotes) do
             end
             return originalFunctions[remote](s, unpack(args))
         end
+        print("[QQwel] Перехват установлен для:", remote.Name)
     end
 end
 
--- Создаём GUI
+-- GUI
 local gui = Instance.new("ScreenGui")
 gui.Name = "QQwelGUI"
 gui.Parent = plr.PlayerGui
+print("[QQwel] GUI создан")
 
 local frame = Instance.new("Frame")
 frame.Size = UDim2.new(0, 280, 0, 140)
@@ -96,6 +101,7 @@ btn.MouseButton1Click:Connect(function()
     frozen = not frozen
     btn.Text = frozen and "❄️ ON" or "❄️ OFF"
     btn.BackgroundColor3 = frozen and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
+    print("[QQwel] Заморозка:", frozen and "ВКЛ" or "ВЫКЛ")
 end)
 
 local closeBtn = Instance.new("TextButton")
@@ -111,6 +117,7 @@ closeBtn.Parent = frame
 
 closeBtn.MouseButton1Click:Connect(function()
     frame.Visible = false
+    print("[QQwel] Окно закрыто")
 end)
 
 local openBtn = Instance.new("TextButton")
@@ -128,6 +135,7 @@ openBtn.Parent = gui
 openBtn.MouseButton1Click:Connect(function()
     frame.Visible = true
     openBtn.Visible = false
+    print("[QQwel] Окно открыто")
 end)
 
 frame:GetPropertyChangedSignal("Visible"):Connect(function()
@@ -135,4 +143,4 @@ frame:GetPropertyChangedSignal("Visible"):Connect(function()
 end)
 
 script.Name = "SystemHandler"
-print("✅ QQwel Trade Freeze loaded! Найдено событий:", #remotes)
+print("[QQwel] ✅ Скрипт полностью загружен!")
