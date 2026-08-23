@@ -1,28 +1,20 @@
--- QQwel Hub | MM2 Freeze (исправленный)
+-- QQwel Hub | MM2 Freeze (финальная версия)
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local plr = Players.LocalPlayer
 
 print("[QQwel] Скрипт запущен")
 
--- Функция поиска только тех RemoteEvent, у которых есть FireServer
+-- Ищем только UpdateData (игнорируем ItemGift и PlayerAdded)
 local function findValidRemotes()
     local events = {}
-    local possibleNames = {"ItemGift", "PlayerAdded", "UpdateData", "UpdateData2", "UpdateData3"}
+    local possibleNames = {"UpdateData", "UpdateData2", "UpdateData3"}
     
     for _, name in pairs(possibleNames) do
         local ev = RS:FindFirstChild(name)
-        if ev then
-            -- БЕЗОПАСНАЯ проверка через pcall
-            local success, hasMethod = pcall(function()
-                return ev.FireServer ~= nil
-            end)
-            if success and hasMethod then
-                table.insert(events, ev)
-                print("[QQwel] Найден рабочий RemoteEvent:", name)
-            else
-                print("[QQwel] Пропускаем (нет FireServer):", name)
-            end
+        if ev and ev:IsA("RemoteEvent") then
+            table.insert(events, ev)
+            print("[QQwel] Найден RemoteEvent:", name)
         end
     end
     
@@ -30,10 +22,10 @@ local function findValidRemotes()
 end
 
 local remotes = findValidRemotes()
-print("[QQwel] Всего рабочих RemoteEvent:", #remotes)
+print("[QQwel] Всего найдено RemoteEvent:", #remotes)
 
 if #remotes == 0 then
-    warn("[QQwel] Нет подходящих RemoteEvent")
+    warn("[QQwel] RemoteEvent не найдены")
     return
 end
 
@@ -42,11 +34,8 @@ local frozen = false
 local originalFunctions = {}
 
 for _, remote in pairs(remotes) do
-    local success, orig = pcall(function()
-        return remote.FireServer
-    end)
-    if success and orig then
-        originalFunctions[remote] = orig
+    if remote.FireServer then
+        originalFunctions[remote] = remote.FireServer
         remote.FireServer = function(s, ...)
             local args = {...}
             if frozen then
